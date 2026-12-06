@@ -19,6 +19,10 @@ dist/
 # Unit test / coverage reports
 /tests/local/
 
+# examples: remove data and generated output
+/examples/data/
+/examples/results/
+
 # IDE related
 *.code-workspace
 .vscode

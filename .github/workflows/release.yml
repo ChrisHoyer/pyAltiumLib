@@ -27,8 +27,9 @@ jobs:
     - name: Check if version is new
       id: check
       run: |
-        pip install setuptools
-        VERSION=$(python setup.py --version)
+        # read __version__ directly; calling setup.py is deprecated
+        VERSION=$(sed -n 's/^__version__ *= *["'\'']\([^"'\'']*\)["'\''].*/\1/p' src/pyaltiumlib/__init__.py)
+        if [ -z "$VERSION" ]; then echo "__version__ not found"; exit 1; fi
         echo "VERSION=$VERSION" >> $GITHUB_ENV
         if git ls-remote --tags origin | grep -q "refs/tags/$VERSION$"; then
           echo "Tag $VERSION already exists, nothing to release."
@@ -40,8 +41,8 @@ jobs:
     - name: Build package
       if: steps.check.outputs.new == 'true'
       run: |
-        pip install wheel
-        python setup.py sdist bdist_wheel
+        pip install build
+        python -m build
 
     - name: Write changelog from the commits since the last tag
       if: steps.check.outputs.new == 'true'
@@ -73,6 +74,13 @@ jobs:
     # a manual run always uploads, e.g. to retry a failed upload for an existing tag
     if: needs.release.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    # Trusted publishing (OIDC): PyPI trusts this repo, workflow file and environment, no API token needed
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyaltiumlib
+    permissions:
+      contents: read
+      id-token: write
     steps:
     - uses: actions/checkout@v5
 
@@ -80,11 +88,12 @@ jobs:
       with:
         python-version: '3.x'
 
-    - name: Build and upload to PyPI
-      env:
-        TWINE_USERNAME: __token__
-        TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+    - name: Build package
       run: |
-        pip install setuptools wheel twine
-        python setup.py sdist bdist_wheel
-        twine upload --skip-existing dist/*
+        pip install build
+        python -m build
+
+    - name: Upload to PyPI
+      uses: pypa/gh-action-pypi-publish@release/v1
+      with:
+        skip-existing: true
