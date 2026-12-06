@@ -170,7 +170,28 @@ class PcbPad(GenericPCBRecord):
         return [CoordinatePoint(Coordinate(min_x), Coordinate(min_y)),
                 CoordinatePoint(Coordinate(max_x), Coordinate(max_y))]
 
-    
+
+    def get_shape_for_layer(self, ref_layer: int) -> PCBPadShape:
+        """
+        Returns the pad shape that applies to the given physical layer (1-32).
+
+        Prefers the per-layer shapes (`shape_layers`) when `has_round_rect` is set,
+        because the legacy `shape_top`/`shape_middle`/`shape_bottom` fields can be a
+        stale copy left by Altium's newer pad-stack editor.
+
+        :param int ref_layer: Physical layer number (1-32)
+        :return: The effective :ref:`PCBPadShape` for that layer
+        """
+        if self.has_round_rect and self.shape_layers:
+            return self.shape_layers[ref_layer - 1]
+
+        if ref_layer == 1:
+            return self.shape_top
+        elif ref_layer == 32:
+            return self.shape_bottom
+        return self.shape_middle
+
+
     def draw_svg(self, dwg, offset, zoom) -> None:
         """
         Draw pcb record using svgwrite.
@@ -184,34 +205,38 @@ class PcbPad(GenericPCBRecord):
         # TODO: What happens if expansion_manual_solder_mask is not 2 or 0?
         solder_mask = self.expansion_solder_mask * 2 if self.expansion_manual_solder_mask == 2 else Coordinate(8)
 
+        # effective shapes; the legacy shape_top/shape_bottom can be stale
+        shape_top = self.get_shape_for_layer(1)
+        shape_bottom = self.get_shape_for_layer(32)
+
         # Paste only on SMD pads; manual expansion is per side (often negative), otherwise pad size
         paste_mask = self.expansion_paste_mask * 2 if self.expansion_manual_paste_mask == 2 else Coordinate(0)
         if self.hole_size == 0:
             if self.layer == 1:
-                self._draw_svg_pad_element(dwg, offset, zoom, self.size_top.expand(paste_mask), self.shape_top, 35, 1)
+                self._draw_svg_pad_element(dwg, offset, zoom, self.size_top.expand(paste_mask), shape_top, 35, 1)
             elif self.layer == 32:
-                self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom.expand(paste_mask), self.shape_bottom, 36, 32)
+                self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom.expand(paste_mask), shape_bottom, 36, 32)
 
         # Draw Pads
         # TODO: For now only Bottom and/or Top are implemented
         if self.layer == 1:
             if not self.tenting_top:
-                self._draw_svg_pad_element(dwg, offset, zoom, self.size_top.expand(solder_mask), self.shape_top, 37, 1)
-            self._draw_svg_pad_element(dwg, offset, zoom, self.size_top, self.shape_top, 1)
-            
+                self._draw_svg_pad_element(dwg, offset, zoom, self.size_top.expand(solder_mask), shape_top, 37, 1)
+            self._draw_svg_pad_element(dwg, offset, zoom, self.size_top, shape_top, 1)
+
         elif self.layer == 32:
             if not self.tenting_bottom:
-                self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom.expand(solder_mask), self.shape_bottom, 38, 32)
-            self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom, self.shape_bottom, 32)
-            
+                self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom.expand(solder_mask), shape_bottom, 38, 32)
+            self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom, shape_bottom, 32)
+
         elif self.layer == 74:
             if not self.tenting_top:
-                self._draw_svg_pad_element(dwg, offset, zoom, self.size_top.expand(solder_mask), self.shape_top, 37, 1)
-            self._draw_svg_pad_element(dwg, offset, zoom, self.size_top, self.shape_top, 1)   
+                self._draw_svg_pad_element(dwg, offset, zoom, self.size_top.expand(solder_mask), shape_top, 37, 1)
+            self._draw_svg_pad_element(dwg, offset, zoom, self.size_top, shape_top, 1)
 
             if not self.tenting_bottom:
-                self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom.expand(solder_mask), self.shape_bottom, 38, 32)            
-            self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom, self.shape_bottom, 32)
+                self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom.expand(solder_mask), shape_bottom, 38, 32)
+            self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom, shape_bottom, 32)
             
         
         # Draw hole
@@ -274,7 +299,7 @@ class PcbPad(GenericPCBRecord):
         path = self.get_svg_rounded_rect_path(start, size, layer_id, corner_radius)
         drawing_primitive = dwg.path(d=path,
                                      fill=layer.color.to_hex(),
-                                     transform=f"rotate(-{self.rotation} {center.x} {center.y})")
+                                     transform=f"rotate({-self.rotation} {center.x} {center.y})")
         
         self.Footprint._graphic_layers[layer_id].add( drawing_primitive )
                       
@@ -295,20 +320,19 @@ class PcbPad(GenericPCBRecord):
         # Get the layer color
         layer = self.get_layer_by_id(plot_layer)
         
-        if shape.to_int() == 1: 
-                            
-            path = self.get_svg_rounded_rect_path(start, size, plot_layer,
-                                              self.corner_radius_percentage[ref_layer-1] if self.corner_radius_percentage else 100 )
+        if shape.to_int() == 1:
+            # Round is always fully rounded; the stored percentage only applies to Rounded Rectangle
+            path = self.get_svg_rounded_rect_path(start, size, plot_layer, 100)
             drawing_primitive = dwg.path(d=path,
                                          fill=layer.color.to_hex(),
-                                         transform=f"rotate(-{self.rotation} {center.x} {center.y})"
+                                         transform=f"rotate({-self.rotation} {center.x} {center.y})"
                                          )
         
         elif shape.to_int() == 2:
             drawing_primitive = dwg.rect(insert = start.to_int_tuple(),
                                          size = abs(size).to_int_tuple(),
                                          fill = layer.color.to_hex(),
-                                         transform=f"rotate(-{self.rotation} {center.x} {center.y})"
+                                         transform=f"rotate({-self.rotation} {center.x} {center.y})"
                                          )
     
         elif shape.to_int() == 3:
@@ -330,7 +354,7 @@ class PcbPad(GenericPCBRecord):
 
             drawing_primitive = dwg.polygon(points = vertices,
                                             fill = layer.color.to_hex(),
-                                            transform=f"rotate(-{self.rotation} {center.x} {center.y})"
+                                            transform=f"rotate({-self.rotation} {center.x} {center.y})"
                                             )
           
             
@@ -339,7 +363,7 @@ class PcbPad(GenericPCBRecord):
                                               self.corner_radius_percentage[ref_layer-1] if self.corner_radius_percentage else 25)
             drawing_primitive = dwg.path(d=path,
                                          fill=layer.color.to_hex(),
-                                         transform=f"rotate(-{self.rotation} {center.x} {center.y})"
+                                         transform=f"rotate({-self.rotation} {center.x} {center.y})"
                                          )
 
         else:

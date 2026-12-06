@@ -1,6 +1,5 @@
-[![Build and Release on GitHub](https://github.com/ChrisHoyer/pyAltiumLib/actions/workflows/publish-github.yml/badge.svg)](https://github.com/ChrisHoyer/pyAltiumLib/actions/workflows/publish-github.yml)
+[![Release on version bump](https://github.com/ChrisHoyer/pyAltiumLib/actions/workflows/release.yml/badge.svg)](https://github.com/ChrisHoyer/pyAltiumLib/actions/workflows/release.yml)
 ![GitHub Release](https://img.shields.io/github/v/release/ChrisHoyer/pyAltiumLib)
-[![Build and Release on PyPi](https://github.com/ChrisHoyer/pyAltiumLib/actions/workflows/publish-pypi.yml/badge.svg)](https://github.com/ChrisHoyer/pyAltiumLib/actions/workflows/publish-pypi.yml)
 [![PyPI Release](https://img.shields.io/pypi/v/pyaltiumlib.svg)](https://pypi.org/project/pyaltiumlib/)
 [![Documentation Status](https://readthedocs.org/projects/pyaltiumlib/badge/?version=latest)](https://pyaltiumlib.readthedocs.io/latest)
 

@@ -281,4 +281,5 @@ class CoordinatePoint:
         return self.__add__(other)
     
     def __rsub__(self, other):
-        return self.__sub__(other)
+        # only reached for a non-CoordinatePoint on the left, which __sub__ does not support
+        return NotImplemented

@@ -1,0 +1,74 @@
+name: Release on version bump
+
+# Runs when __version__ in src/pyaltiumlib/__init__.py is pushed to master.
+# A version that already has a git tag is skipped, so other edits of the file do nothing.
+on:
+  push:
+    branches: [master]
+    paths: [src/pyaltiumlib/__init__.py]
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      new: ${{ steps.check.outputs.new }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+
+    - name: Check if version is new
+      id: check
+      run: |
+        pip install setuptools
+        VERSION=$(python setup.py --version)
+        echo "VERSION=$VERSION" >> $GITHUB_ENV
+        if git ls-remote --tags origin | grep -q "refs/tags/$VERSION$"; then
+          echo "Tag $VERSION already exists, nothing to release."
+          echo "new=false" >> $GITHUB_OUTPUT
+        else
+          echo "new=true" >> $GITHUB_OUTPUT
+        fi
+
+    - name: Build package
+      if: steps.check.outputs.new == 'true'
+      run: |
+        pip install wheel
+        python setup.py sdist bdist_wheel
+
+    - name: Tag and create GitHub release
+      if: steps.check.outputs.new == 'true'
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        git tag $VERSION
+        git push origin $VERSION
+        gh release create $VERSION dist/* --title "Release $VERSION" --generate-notes
+
+  # same workflow on purpose: a release created with GITHUB_TOKEN does not trigger other workflows
+  pypi:
+    needs: release
+    if: needs.release.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+
+    - name: Build and upload to PyPI
+      env:
+        TWINE_USERNAME: __token__
+        TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+      run: |
+        pip install setuptools wheel twine
+        python setup.py sdist bdist_wheel
+        twine upload dist/*

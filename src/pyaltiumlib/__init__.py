@@ -7,7 +7,7 @@ AUTHOR_NAME = 'Chris Hoyer'
 AUTHOR_EMAIL = 'info@chrishoyer.de'
 CYEAR = '2024-2026'
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 __author__ = "Chris Hoyer <info@chrishoyer.de>"
 
 import os

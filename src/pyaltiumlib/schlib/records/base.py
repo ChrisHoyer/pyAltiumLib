@@ -30,7 +30,8 @@ class GenericSchRecord(SvgRecordMixin):
         
         # Parse ownership information
         self.owner_index = int(self.rawdata.get('ownerindex', 0))
-        self.owner_part_id = self.rawdata.get('ownerpartid', '0') == '1'
+        # part of a multi-part symbol (1-based); -1 = common to every part
+        self.owner_part_id = int(self.rawdata.get('ownerpartid', -1))
         self.owner_part_display_mode = int(self.rawdata.get('ownerpartdisplaymode', 0))
         self.unique_id = self.rawdata.get('uniqueid', '')
 

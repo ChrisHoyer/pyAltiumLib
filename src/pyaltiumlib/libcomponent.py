@@ -70,18 +70,25 @@ class LibComponent:
       
     def draw_svg(self, graphic, size_x: float, size_y: float,
                  draw_bbox: bool = False, draw_designator: bool = False,
-                 layer_kinds=None) -> None:
+                 layer_kinds=None, part_id: int = None) -> None:
         """
         Draw all drawable and initialized records the component to an svg drawing.
         All records are autoscaled to fit the given drawing object size.
 
         :param svgwrite.Drawing graphic: the svgwrite drawing object
         :param float size_x: The width of the svgwrite drawing object
-        :param float size_y: The height of the svgwrite drawing object        
+        :param float size_y: The height of the svgwrite drawing object
         :param bool optional draw_bbox: Draw bounding boxes
-        
+
         :param bool optional draw_designator: Draw designator elements
-            
+
+        :param int optional part_id: For multi-part schematic symbols, draw only this part
+            (1-based) plus the records common to every part (``owner_part_id == -1``).
+            Default ``None`` draws all parts on top of each other. No effect on PCB footprints.
+
+        Schematic records are grouped by sub-part into ``<g id="Part_A">``, ``<g id="Part_B">``, ...
+        and ``<g id="Common">`` for records shared by every part, like the layer groups of PCB footprints.
+
         """
 
         supressed_elements = []
@@ -100,6 +107,8 @@ class LibComponent:
                     continue
 
                 if obj.is_drawable and not any(x in type(obj).__name__ for x in supressed_elements):
+                    if part_id is not None and hasattr(obj, 'owner_part_id') and obj.owner_part_id not in (-1, part_id):
+                        continue
                     validObj.append(obj)
                 else:
                     logger.info(f"Object: {obj} has drawing function but is not marked as drawable.")
@@ -147,7 +156,22 @@ class LibComponent:
                 lyr = layer_map.get(obj.layer)
                 if lyr and lyr.layer_type != 0 and lyr.layer_type.value not in kind_values:
                     continue
+
+            part = getattr(obj, 'owner_part_id', None)
+            if part is None:
+                obj.draw_svg( graphic, offset, zoom)
+                continue
+
+            # Schematic: one group per sub-part, keyed by owner_part_id like the PCB layer groups
+            if part not in self._graphic_layers:
+                name = "Common" if part < 1 else f"Part_{chr(64 + part) if part <= 26 else part}"
+                self._graphic_layers[part] = graphic.add(graphic.g(id=name))
+            # records add to the drawing root; move what this one added into its part group
+            start = len(graphic.elements)
             obj.draw_svg( graphic, offset, zoom)
+            for element in graphic.elements[start:]:
+                self._graphic_layers[part].add(element)
+            del graphic.elements[start:]
           
 
 

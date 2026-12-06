@@ -209,6 +209,26 @@ The argument :code:`layer_kinds` of :code:`draw_svg` limits which mechanical lay
 (e.g. :code:`layer_kinds=["TopCourtyard", "TopAssembly"]`, see :ref:`PCBLayerKind`). Layers without an
 assigned kind, such as copper, mask and overlay, are always drawn.
 
+Sub-parts of schematic symbols
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Schematic symbols are grouped the same way, by sub-part: :code:`<g id="Part_A">`, :code:`<g id="Part_B">`, ...
+and :code:`<g id="Common">` for records shared by every part, such as the designator. Without
+:code:`part_id` all sub-parts are drawn on top of each other, each in its own group, so single parts can be
+hidden with a stylesheet as above. With :code:`part_id` only that sub-part (1 = A, 2 = B, ...) and the common
+records are drawn, and the drawing is scaled to fit that part:
+
+.. code-block:: python
+
+    # Show all parts on top of each other but in separate groups
+    Component.draw_svg(dwg, 400, 400)
+
+    # Show only part B
+    Component.draw_svg(dwg, 400, 400, part_id=2)
+
+Example
+-------
+
 Example using the Würth WPME CDIP (Capacitive Digital Isolator Powered) library. 
 The rendered footprint and schematic symbol look like this:
 

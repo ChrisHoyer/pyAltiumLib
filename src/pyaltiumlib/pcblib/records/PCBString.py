@@ -53,6 +53,11 @@ class PcbString(GenericPCBRecord):
                     # byte 43 is 0 for barcodes, byte 160 then holds the real kind
                     kind = self._unpack_at(data, 160, "B", data[43])
                     self.text_kind = PCBTextKind(kind)
+                else:
+                    # short records carry no font information
+                    self.text_kind = PCBTextKind(0)
+                    self.font_name = ""
+                    self.font_inverted_rect = False
 
                 self.font_inverted_rect_width = self._coord_at(data, 124)
                 self.font_inverted_rect_height = self._coord_at(data, 128)
@@ -104,6 +109,27 @@ class PcbString(GenericPCBRecord):
         :rtype: tuple with :ref:`DataTypeCoordinatePoint`
         """
         try:
+            if not (self.font_inverted_rect or self.is_frame):
+                # Rect width/height/justification are only used by inverted rect and text frame
+                # (e.g. multi-line text); otherwise they can be stale. corner1 is then the bottom
+                # left corner of the text, which is rotated around it; the width is estimated.
+                self.alignment = {
+                    "vertical": "text-after-edge",
+                    "horizontal": "start",
+                    "rotation": -self.rotation,
+                    "anchor": self.corner1.copy()
+                }
+
+                width = self.height * len(self.text) * 0.6
+                corners = [CoordinatePoint(self.corner1.x, self.corner1.y),
+                           CoordinatePoint(self.corner1.x + width, self.corner1.y),
+                           CoordinatePoint(self.corner1.x + width, self.corner1.y - self.height),
+                           CoordinatePoint(self.corner1.x, self.corner1.y - self.height)]
+                rotated = [corner.rotate(self.corner1, -self.rotation) for corner in corners]
+                xs = [corner.x for corner in rotated]
+                ys = [corner.y for corner in rotated]
+                return [CoordinatePoint(min(xs), min(ys)), CoordinatePoint(max(xs), max(ys))]
+
             self.alignment = {
                 "vertical": self.font_inverted_rect_justification.get_vertical(),
                 "horizontal": self.font_inverted_rect_justification.get_horizontal(),
