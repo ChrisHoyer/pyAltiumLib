@@ -19,7 +19,6 @@ class PcbComponentBody(GenericPCBRecord):
         super().__init__(parent)
 
         block = BinaryReader.from_stream( stream )
-        BinaryReader.from_stream( stream )  # trailing block; advance stream past it
 
         if block.has_content():
             # No standard binary common header — layer is encoded as V7_LAYER=MECHANICAL{N}

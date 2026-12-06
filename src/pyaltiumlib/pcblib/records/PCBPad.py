@@ -136,8 +136,9 @@ class PcbPad(GenericPCBRecord):
         size_x = max(float(abs(self.size_top.x)), float(abs(self.size_middle.x)), float(abs(self.size_bottom.x)))
         size_y = max(float(abs(self.size_top.y)), float(abs(self.size_middle.y)), float(abs(self.size_bottom.y)))
         
-        size_x = size_x + self.expansion_solder_mask  if self.expansion_manual_solder_mask == 2 else size_x + 8
-        size_y = size_y + self.expansion_solder_mask  if self.expansion_manual_solder_mask == 2 else size_y + 8
+        # mask expansion is per side, so the outline grows by twice the value
+        size_x = size_x + self.expansion_solder_mask * 2 if self.expansion_manual_solder_mask == 2 else size_x + 8
+        size_y = size_y + self.expansion_solder_mask * 2 if self.expansion_manual_solder_mask == 2 else size_y + 8
         
         corners = [
             CoordinatePoint(self.location.x - size_x / 2, self.location.y - size_y / 2),
@@ -169,7 +170,7 @@ class PcbPad(GenericPCBRecord):
         # Masks
         # TODO: for other shapes, there seems to be something incorrect.... Sanity check for solder mask necessary?
         # TODO: What happens if expansion_manual_solder_mask is not 2 or 0?
-        solder_mask = self.expansion_solder_mask  if self.expansion_manual_solder_mask == 2 else Coordinate(8) 
+        solder_mask = self.expansion_solder_mask * 2 if self.expansion_manual_solder_mask == 2 else Coordinate(8)
                 
         # Draw Pads
         # TODO: For now only Bottom and/or Top are implemented

@@ -69,7 +69,7 @@ class Coordinate:
 # ================== Math Functions =========================================
 
     def __abs__(self):
-        return abs(int(self.value))
+        return abs(self.value)
 
     def __truediv__(self, other):
         if isinstance(other, (int, float)):
@@ -107,17 +107,24 @@ class Coordinate:
         return NotImplemented
 
     def __rtruediv__(self, other):
-        return self.__div__(other)
-    
+        return Coordinate(other) / self
+
     def __rmul__(self, other):
         return self.__mul__(other)
-    
+
     def __radd__(self, other):
         return self.__add__(other)
-    
+
     def __rsub__(self, other):
-        return self.__sub__(other)
-    
+        return Coordinate(other) - self
+
+    def __eq__(self, other):
+        if isinstance(other, Coordinate):
+            return self.value == other.value
+        elif isinstance(other, (int, float)):
+            return self.value == other
+        return NotImplemented
+
     def __lt__(self, other):
         if isinstance(other, Coordinate):
             return self.value < other.value

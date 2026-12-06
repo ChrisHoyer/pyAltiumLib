@@ -60,7 +60,7 @@ class SchLib(GenericLibFile):
             logger.warning(f"File '{self.FilePath}' can not be identified as schematic binary library!")
     
         # Extract Fonts  (1....FontCount)
-        self._FontCount = int( self._FileHeader.get("fontidcount"), 0)
+        self._FontCount = int( self._FileHeader.get("fontidcount", 0) )
         logger.debug(f"Start extracting {self._FontCount} fonts(s) from '{self.FileName}'.")
         
         for index in range(self._FontCount + 1):
@@ -81,7 +81,7 @@ class SchLib(GenericLibFile):
     def _ReadSchematicLibraryData(self):
                                              
         # Extract and Read Components (0....CompCount)
-        self.ComponentCount = int( self._FileHeader.get("compcount"), 0) 
+        self.ComponentCount = int( self._FileHeader.get("compcount", 0) )
         logger.info(f"Start extracting {self.ComponentCount} component(s) from '{self.FileName}'.")
         
         for index in range(self.ComponentCount):

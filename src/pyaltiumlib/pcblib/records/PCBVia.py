@@ -72,11 +72,12 @@ class PcbVia(GenericPCBRecord):
         :rtype: tuple with :ref:`DataTypeCoordinatePoint`
         """
         
-        size_x = self.diameter + self.expansion_solder_mask  if self.expansion_manual_solder_mask == 2 else self.diameter + 8
-        size_y = self.diameter + self.expansion_solder_mask  if self.expansion_manual_solder_mask == 2 else self.diameter + 8
-        
+        # mask expansion is per side, so the outline grows by twice the value
+        size_x = self.diameter + self.expansion_solder_mask * 2 if self.expansion_manual_solder_mask == 2 else self.diameter + 8
+        size_y = self.diameter + self.expansion_solder_mask * 2 if self.expansion_manual_solder_mask == 2 else self.diameter + 8
+
         return [ CoordinatePoint(self.location.x - size_x / 2, self.location.y - size_y / 2),
-                 CoordinatePoint(self.location.x - size_x / 2, self.location.y + size_y / 2) ]
+                 CoordinatePoint(self.location.x + size_x / 2, self.location.y + size_y / 2) ]
 
     
     def draw_svg(self, dwg, offset, zoom) -> None:

@@ -81,7 +81,9 @@ class PcbLibFootprint(LibComponent):
                     self.Records.append( PcbComponentBody(self, olestream) ) 
                      
                 else:
+                    # record length is unknown, so the rest of the stream can't be parsed
                     logger.warning(f"Found unsupported RecordID={RecordID} in '{self.Name}'.")
+                    break
 
         except Exception as e:
             logger.error(f"Failed to read data of '{self.Name}'. Exception: {e}")

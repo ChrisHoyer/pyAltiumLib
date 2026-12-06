@@ -40,7 +40,6 @@ class LibComponent:
         contained in the library.
         """ 
         
-        self._BoundingBoxes = []
         self._graphic_layers = {}
         
         logger.debug(f"Reading Component '{self.Name}' from '{self.LibFile.FileName}'.")
@@ -83,17 +82,7 @@ class LibComponent:
         
         :param bool optional draw_designator: Draw designator elements
             
-        :raises ImportError: If 'svgwrite' module is not installed.
-        :raises ValueError: If 'graphic' is not the right instance.
-        """    
-        
-        try:
-            import svgwrite
-        except ImportError:
-            logger.error("The 'svgwrite' module is not installed. Install it using 'pip install svgwrite'.")
-
-        if not isinstance(graphic, svgwrite.Drawing):
-            logger.error("The provided 'dwg' object is not an instance of 'svgwrite.Drawing'.")
+        """
 
         supressed_elements = []
         if not draw_designator: supressed_elements.append("SchDesignator")
@@ -173,9 +162,7 @@ class LibComponent:
         for element in elements:
             bbox = element.get_bounding_box()
             if bbox is None:
-                continue;
-                
-            self._BoundingBoxes.append(bbox)
+                continue
 
             point1 = bbox[0]
             point2 = bbox[1]

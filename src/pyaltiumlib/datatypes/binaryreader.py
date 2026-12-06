@@ -1,4 +1,5 @@
 from pyaltiumlib.datatypes.coordinate import Coordinate, CoordinatePoint
+import struct
 
 # Configure logging
 import logging
@@ -82,7 +83,7 @@ class BinaryReader:
         :return: The integer value.
         :rtype: int
         """
-        return int.from_bytes(self.read_byte(), signed=signed)
+        return int.from_bytes(self.read_byte(), byteorder="little", signed=signed)
     
     def read_int16(self, signed=False):
         """
@@ -111,20 +112,7 @@ class BinaryReader:
         :return: The double value.
         :rtype: float
         """
-        value = int.from_bytes(self.read(8), byteorder='little', signed=False)
-        sign = (value >> 63) & 0x1
-        exponent = (value >> 52) & 0x7FF
-        mantissa = value & ((1 << 52) - 1)
-
-        if exponent == 0x7FF:
-            return float('inf') if mantissa == 0 else float('nan')
-
-        if exponent == 0:
-            result = (mantissa / (1 << 52)) * (2 ** (-1022))
-        else:
-            result = (1 + (mantissa / (1 << 52))) * (2 ** (exponent - 1023))
-
-        return -result if sign == 1 else result
+        return struct.unpack('<d', self.read(8).ljust(8, b'\x00'))[0]
 
     def read_string_block(self, size_string=1):
         """
@@ -180,7 +168,8 @@ class BinaryReader:
             
             if self.offset + 2 > len(self.data):
                 logger.warning("Not enough data to read.")
-                
+                break
+
             unicode_char = self.read(2)
             if unicode_char == b'\x00\x00':  # Null terminator
                 break

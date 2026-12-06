@@ -7,7 +7,7 @@ AUTHOR_NAME = 'Chris Hoyer'
 AUTHOR_EMAIL = 'info@chrishoyer.de'
 CYEAR = '2024-2026'
 
-__version__ = "0.7.1"
+__version__ = "0.7.2"
 __author__ = "Chris Hoyer <info@chrishoyer.de>"
 
 import os
@@ -20,7 +20,6 @@ from pyaltiumlib.pcblib.lib import PcbLib
 import logging
 logger = logging.getLogger(__name__)
 
-@staticmethod
 def read(filepath: str, libfile_obj = None) -> Union[SchLib, PcbLib]:
     """
     Reads an Altium library file and returns the corresponding library object.

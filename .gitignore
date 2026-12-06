@@ -21,3 +21,4 @@ dist/
 
 # IDE related
 *.code-workspace
+.vscode

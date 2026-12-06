@@ -147,7 +147,7 @@ class ParameterCollection:
         if isinstance(value, str):
             return int(value)
 
-        if isinstance(value, int, float):
+        if isinstance(value, (int, float)):
             return int(value)            
         else:
             return default            
@@ -169,10 +169,8 @@ class ParameterCollection:
             return 
         
         if isinstance(data, bytes):
-            try:
-                decoded_data = data.decode('windows-1252')
-            except UnicodeDecodeError as e:
-                logger.error(f"Failed to decode data using Windows-1252 encoding: {e}")
+            # %UTF8% fields hold UTF-8 bytes that cp1252 cannot always decode
+            decoded_data = data.decode('windows-1252', errors='replace')
         else:
             decoded_data = data 
     
