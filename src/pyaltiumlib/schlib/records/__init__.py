@@ -18,6 +18,9 @@ from .SchLine import SchLine
 from .SchDesignator import SchDesignator
 from .SchParameter import SchParameter
 from .SchImplementationList import SchImplementationList
+from .SchImplementation import SchImplementation
+from .SchMapDefinerList import SchMapDefinerList
+from .SchImplementationParameterList import SchImplementationParameterList
 from .SchRoundRectangle import SchRoundRectangle
 
 
@@ -36,5 +39,8 @@ __all__ = [
     "SchLine",
     "SchDesignator",
     "SchParameter",
-    "SchImplementationList"
+    "SchImplementationList",
+    "SchImplementation",
+    "SchMapDefinerList",
+    "SchImplementationParameterList"
 ]

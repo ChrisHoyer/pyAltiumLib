@@ -79,6 +79,18 @@ class PcbPad(GenericPCBRecord):
                 first_block.read( 7 ) # Unknown 
                 
                 self.jumperid = first_block.read_int16()
+
+                data = first_block.data
+                self.plane_connect_style = self._unpack_at(data, 67, "B")  # unverified offset
+                self.relief_conductor_width = self._coord_at(data, 68)
+                self.relief_entries = self._unpack_at(data, 72, "<h")
+                self.relief_air_gap = self._coord_at(data, 74)
+                self.power_plane_relief_expansion = self._coord_at(data, 78)
+                self.power_plane_clearance = self._coord_at(data, 82)
+                self._apply_v7_layer(data, 114)
+                # raw units; 0x7FFFFFFF = not set
+                self.hole_positive_tolerance = self._unpack_at(data, 162, "<i")
+                self.hole_negative_tolerance = self._unpack_at(data, 166, "<i")
             
                 
             # Read Second Block
@@ -171,7 +183,15 @@ class PcbPad(GenericPCBRecord):
         # TODO: for other shapes, there seems to be something incorrect.... Sanity check for solder mask necessary?
         # TODO: What happens if expansion_manual_solder_mask is not 2 or 0?
         solder_mask = self.expansion_solder_mask * 2 if self.expansion_manual_solder_mask == 2 else Coordinate(8)
-                
+
+        # Paste only on SMD pads; manual expansion is per side (often negative), otherwise pad size
+        paste_mask = self.expansion_paste_mask * 2 if self.expansion_manual_paste_mask == 2 else Coordinate(0)
+        if self.hole_size == 0:
+            if self.layer == 1:
+                self._draw_svg_pad_element(dwg, offset, zoom, self.size_top.expand(paste_mask), self.shape_top, 35, 1)
+            elif self.layer == 32:
+                self._draw_svg_pad_element(dwg, offset, zoom, self.size_bottom.expand(paste_mask), self.shape_bottom, 36, 32)
+
         # Draw Pads
         # TODO: For now only Bottom and/or Top are implemented
         if self.layer == 1:

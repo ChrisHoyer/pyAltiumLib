@@ -26,7 +26,9 @@ class PcbFill(GenericPCBRecord):
                 self.corner1 = block.read_bin_coord()
                 self.corner2 = block.read_bin_coord()
                 self.rotation = block.read_double()
-                self._apply_extended_layer(block.data[block.offset:])
+                self.solder_mask_expansion = self._coord_at(block.data, 37)
+                self._apply_v7_layer(block.data, 42)
+                self.keepout_restrictions = self._unpack_at(block.data, 46, "B")
 
             if self.layer > 0: self.is_drawable = True
                 

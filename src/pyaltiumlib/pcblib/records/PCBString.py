@@ -29,46 +29,60 @@ class PcbString(GenericPCBRecord):
                 self.read_common( block.read(13) )
                 self.corner1 = block.read_bin_coord()
                 self.height = Coordinate.parse_bin( block.read(4) ) 
-                self.stroke_font = block.read_int16()
+                self.font_id = block.read_int16()
+                self.stroke_font = self.font_id  # old name, kept for compatibility
                 self.rotation = block.read_double()
                 self.mirrored = bool(block.read_byte())
-                self.stroke_width = Coordinate.parse_bin( block.read(4) ) 
-                
+                self.stroke_width = Coordinate.parse_bin( block.read(4) )
+
+                # fixed layout, see PCBPrimitive05; fields missing in older files stay None
+                data = block.data
                 if block.length() >= 123:
-                    
-                    block.read_int16() # Unknown
-                    block.read_byte() # Unknown
-                    
-                    self.text_kind = PCBTextKind( block.read_int8() )
-                    self.font_bold = block.read_byte()
-                    self.font_italic = block.read_byte()
-                    self.font_name = block.read_unicode_text()
-                    self.barcode_margin_lr = block.read_int32()
-                    self.barcode_margin_tb = block.read_int32()                
-                    
-                    block.read_int32() # Unknown
-                    block.read_int32() # Unknown
-                    block.read_byte() # Unknown
-                    block.read_byte() # Unknown
-                    block.read_int32() # Unknown
-                    block.read_int16() # Unknown
-                    block.read_int32() # Unknown
-                    block.read_int32() # Unknown  
-                    
-                    self.font_inverted = block.read_byte()
-                    self.font_inverted_border = block.read_int32()
-                    self.widestring_index = block.read_int32()
-                    
-                    block.read_int32() # Unknown
-                    
-                    self.font_inverted_rect = bool( block.read_int8() )
-                    self.font_inverted_rect_width = Coordinate.parse_bin(block.read(4))
-                    self.font_inverted_rect_height = Coordinate.parse_bin(block.read(4))
-                    self.font_inverted_rect_justification = PCBTextJustification( block.read_int8() )              
-                    self.font_inverted_rect_text_offset = block.read_int32() 
-                    
-                    
-            self._apply_extended_layer(block.data[block.offset:])
+                    self.is_comment = bool(data[40])
+                    self.is_designator = bool(data[41])
+                    self.font_bold = data[44:45]
+                    self.font_italic = data[45:46]
+                    block.offset = 46
+                    self.font_name = block.read_unicode_text(length=64)
+                    self.font_inverted = data[110:111]
+                    self.font_inverted_border = self._unpack_at(data, 111, "<I")
+                    self.widestring_index = self._unpack_at(data, 115, "<I")
+                    self.union_index = self._unpack_at(data, 119, "<I")
+                    self.font_inverted_rect = bool(data[123])
+
+                    # byte 43 is 0 for barcodes, byte 160 then holds the real kind
+                    kind = self._unpack_at(data, 160, "B", data[43])
+                    self.text_kind = PCBTextKind(kind)
+
+                self.font_inverted_rect_width = self._coord_at(data, 124)
+                self.font_inverted_rect_height = self._coord_at(data, 128)
+                justification = self._unpack_at(data, 132, "B")
+                self.font_inverted_rect_justification = (None if justification is None
+                                                         else PCBTextJustification(justification))
+                self.font_inverted_rect_text_offset = self._unpack_at(data, 133, "<I")
+
+                self.barcode_full_width = self._coord_at(data, 137)
+                self.barcode_full_height = self._coord_at(data, 141)
+                self.barcode_margin_lr = self._unpack_at(data, 145, "<I")  # raw units
+                self.barcode_margin_tb = self._unpack_at(data, 149, "<I")  # raw units
+                self.barcode_min_width = self._coord_at(data, 153)
+                self.barcode_kind = self._unpack_at(data, 157, "B")
+                self.barcode_render_mode = self._unpack_at(data, 158, "B")
+                self.barcode_inverted = self._unpack_at(data, 159, "B")
+                self.barcode_font_name = None
+                if len(data) >= 225:
+                    block.offset = 161
+                    self.barcode_font_name = block.read_unicode_text(length=64)
+                self.barcode_show_text = self._unpack_at(data, 225, "B")
+
+                self._apply_v7_layer(data, 226)
+
+                self.is_frame = self._unpack_at(data, 230, "B")
+                self.is_offset_border = self._unpack_at(data, 231, "B")
+                self.is_justification_valid = self._unpack_at(data, 240, "B")
+                self.advance_snapping = self._unpack_at(data, 241, "B")
+                self.snap_point_x = self._coord_at(data, 244)
+                self.snap_point_y = self._coord_at(data, 248)
 
             if string.has_content():
                 self.text = string.read_string_block()

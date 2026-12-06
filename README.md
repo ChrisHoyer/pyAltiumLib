@@ -6,7 +6,7 @@
 
 # pyAltiumLib
 
-PyAltiumLib is a tool to read Altium Designer library files. The included components are extracted. Metadata such as the description and the name of the component can be listed. It is also possible to visualize the component using the svgwrite package.
+PyAltiumLib is a tool to read Altium Designer library files (`.SchLib`, `.PcbLib` and `.IntLib`). The included components are extracted. Metadata such as the description and the name of the component can be listed. It is also possible to visualize the component using the svgwrite package.
 
 See full documentation here: [ReadTheDocs](https://pyaltiumlib.readthedocs.io/)
 
@@ -32,7 +32,7 @@ Load the file and retrieve the list of components.
 ```python
 import pyaltiumlib
 
-# Path to the .schlib or .pcblib file
+# Path to the .schlib, .pcblib or .intlib file
 filepath = "Libfile.schlib"
 
 # Load File

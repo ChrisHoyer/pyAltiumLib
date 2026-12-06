@@ -192,7 +192,8 @@ class ParameterCollection:
                 if "=" in entry:
                     key, value = entry.split("=", 1)
                     if key in record:
-                        logger.error(f"Invalid data: Duplicate key '{key}' found in record!")
+                        # Altium writes some keys twice, e.g. ARCRESOLUTION in component bodies
+                        logger.debug(f"Duplicate key '{key}' found in record, last value is kept.")
                         
                     record[key] = value
                     
@@ -229,19 +230,17 @@ class SchematicPin(ParameterCollection):
     
         record["record"] = data.read_int32()
         data.read_byte() # Unknown
-        record["OwnerPartId"] = data.read_int16()   
-        record["OwnerPartDisplayMode"] = data.read_int8()   
-        record["Symbol_InnerEdge"] = data.read_int8() 
-        record["Symbol_OuterEdge"] = data.read_int8() 
-        record["Symbol_Inside"]  = data.read_int8() 
-        record["Symbol_Outside"] = data.read_int8() 
-        record["Symbol_Linewidth"]  = 0 # Not implemented?
-        
-        entry_length = data.read_int8()   
-        data.read_int8() # Why?
-        record["Description"] = "" if entry_length == 0 else data.read(entry_length).decode("windows-1252") 
-        
-        record["Electrical_Type"] = data.read_int8() 
+        record["OwnerPartId"] = data.read_int16(signed=True)
+        record["OwnerPartDisplayMode"] = data.read_int8()
+        record["Symbol_InnerEdge"] = data.read_int8()
+        record["Symbol_OuterEdge"] = data.read_int8()
+        record["Symbol_Inside"]  = data.read_int8()
+        record["Symbol_Outside"] = data.read_int8()
+        record["Symbol_Linewidth"]  = 0 # stored in the PinSymbolLineWidth side stream, not read yet
+
+        record["Description"] = data.read_string_block()
+        record["FormalType"] = data.read_int8()
+        record["Electrical_Type"] = data.read_int8()
         
         # Schematic Pin Flags
         flags = data.read_int8() 
@@ -258,11 +257,13 @@ class SchematicPin(ParameterCollection):
         
         record["Color"] = data.read_int32()
 
-        entry_length = data.read_int8() 
-        record["Name"] = "" if entry_length == 0 else data.read(entry_length).decode("windows-1252") 
+        record["Name"] = data.read_string_block()
+        record["Designator"] = data.read_string_block()
 
-        entry_length = data.read_int8() 
-        record["Designator"] = "" if entry_length == 0 else data.read(entry_length).decode("windows-1252")
-                                
+        # missing in older files
+        for key in ("SwapIdPin", "SwapIdPart", "DefaultValue"):
+            record[key] = data.read_string_block() if data.offset < data.length() else ""
+        self.unread_bytes = data.length() - data.offset  # 0 for a well-formed pin
+
         self.num_blocks = 1
         self.collection.append(record) 

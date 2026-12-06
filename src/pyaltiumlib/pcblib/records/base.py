@@ -1,4 +1,7 @@
 from pyaltiumlib.svgrecord import SvgRecordMixin
+from pyaltiumlib.datatypes.coordinate import Coordinate
+
+import struct
 
 # Set up logging
 import logging
@@ -43,6 +46,7 @@ class GenericPCBRecord(SvgRecordMixin):
         self.fabrication_bottom = bool( byte_array[2] & 0x01 ) 
         self.keepout = bool( byte_array[2] & 0x02 )
         
+        # net, polygon and component index (0xFFFF = none); always 0xFF in a PcbLib
         if not all(byte == 0xFF for byte in byte_array[3:13]):
             logger.error("PCB record common parameters array spacer is not as expected")
 
@@ -62,20 +66,36 @@ class GenericPCBRecord(SvgRecordMixin):
         return None
 
         
-    def _apply_extended_layer(self, remaining: bytes):
-        """Override self.layer for Mech 17–32 records.
-
-        Binary records on extended mechanical layers store 72 (Mech 16) in the
-        common header. The true layer N appears as a single byte immediately
-        before the marker \\x00\\x02\\x01 in the trailing bytes of the block.
+    @staticmethod
+    def _unpack_at(data: bytes, offset: int, fmt: str, default=None):
         """
-        if self.layer != 72:
-            return
-        idx = remaining.find(b'\x00\x02\x01')
-        if idx > 0:
-            n = remaining[idx - 1]
+        Value of struct format `fmt` (e.g. ``"<i"``) at a fixed offset of a block.
+        Older Altium versions write shorter blocks, so a missing field gives `default`.
+        """
+        if offset + struct.calcsize(fmt) > len(data):
+            return default
+        return struct.unpack_from(fmt, data, offset)[0]
+
+    @staticmethod
+    def _coord_at(data: bytes, offset: int):
+        """
+        :ref:`PCBCoordinate` at a fixed offset of a block, or None if the block is too short.
+        """
+        if offset + 4 > len(data):
+            return None
+        return Coordinate.parse_bin(data[offset:offset + 4])
+
+    def _apply_v7_layer(self, data: bytes, offset: int):
+        """
+        Read the :ref:`PCBV7LayerId` at a fixed offset of the block as `v7_layer`.
+        The 1-byte layer of the common header can only name Mechanical 1-16; for
+        Mechanical 17-32 only the V7 layer ID names the real layer.
+        """
+        self.v7_layer = self._unpack_at(data, offset, "<I")
+        if self.v7_layer is not None and self.v7_layer >> 16 == 0x0102:
+            n = self.v7_layer & 0xFFFF
             if 17 <= n <= 32:
-                self.layer = 66 + n
+                self.layer = 66 + n  # internal ID of Mech 17-32
 
     def get_svg_rounded_rect_path(self, start, size, layer_id, radius_percentage = 100):
         """

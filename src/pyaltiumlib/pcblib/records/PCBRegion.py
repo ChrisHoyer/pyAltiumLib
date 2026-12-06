@@ -16,6 +16,7 @@ class PcbRegion(GenericPCBRecord):
     """
     def __init__(self, parent, stream):
         super().__init__(parent)
+        self.holes = []
 
         try:
             block = BinaryReader.from_stream(stream)
@@ -24,13 +25,19 @@ class PcbRegion(GenericPCBRecord):
 
                 self.read_common(block.read(13))
 
-                block.read_int32() # Unknown                   
-                block.read_byte() # Unknown
+                block.read_byte() # Reserved
+                hole_count = block.read_int16()
+                block.read_int16() # Reserved
 
                 self.parameter = ParameterCollection( block.read_string_block(size_string = 4))
 
-                self.num_vertices = block.read_int32()                
-                self.vertices = [ block.read_bin_coord( double=True ) for i in range(self.num_vertices)] 
+                self.num_vertices = block.read_int32()
+                self.vertices = [ block.read_bin_coord( double=True ) for i in range(self.num_vertices)]
+
+                # each hole: vertex count, then vertices like the outline
+                for _ in range(hole_count):
+                    count = block.read_int32()
+                    self.holes.append([block.read_bin_coord(double=True) for i in range(count)])
                     
                     
             if self.layer > 0: self.is_drawable = True
@@ -103,14 +110,20 @@ class PcbRegion(GenericPCBRecord):
                 region_stroke = layer.color.to_hex()
                 region_stroke_dash = "10,10"
             
-            drawing_primitive = dwg.polyline(points=points,
-                                             fill=region_fill,
-                                             stroke=region_stroke,
-                                             stroke_width= region_stroke_width * zoom,
-                                             stroke_dasharray=region_stroke_dash,
-                                             stroke_linejoin="round",
-                                             stroke_linecap="round"
-                                             )
+            style = dict(fill=region_fill,
+                         stroke=region_stroke,
+                         stroke_width= region_stroke_width * zoom,
+                         stroke_dasharray=region_stroke_dash,
+                         stroke_linejoin="round",
+                         stroke_linecap="round")
+
+            if self.holes:
+                # one path with all contours; even-odd fill leaves the holes empty
+                contours = [points] + [[(v * zoom + offset).to_int_tuple() for v in hole] for hole in self.holes]
+                path = " ".join("M " + " L ".join(f"{x} {y}" for x, y in c) + " Z" for c in contours if c)
+                drawing_primitive = dwg.path(d=path, fill_rule="evenodd", **style)
+            else:
+                drawing_primitive = dwg.polyline(points=points, **style)
             
             self.Footprint._graphic_layers[self.layer].add(drawing_primitive)
             

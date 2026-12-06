@@ -137,6 +137,31 @@ The coverage of containers of the Altium library file format is shown below:
      - <footprint>/WideStrings
      - Not implemented
 
+.. list-table:: Integrated Library Container Coverage
+   :header-rows: 1
+
+   * - Library
+     - File
+     - Coverage
+   * - Integrated Library
+     - SchLib/<n>.schlib
+     - Implemented (read as Schematic Library)
+   * - Integrated Library
+     - PCBLib/<n>.pcblib
+     - Implemented (read as PCB Library)
+   * - Integrated Library
+     - CKT/<n>.ckt
+     - Not implemented
+   * - Integrated Library
+     - Parameters   .bin
+     - Not implemented
+   * - Integrated Library
+     - LibCrossRef.Txt
+     - Not implemented
+   * - Integrated Library
+     - Version.Txt
+     - Not implemented
+
 
 The coverage of records/primitives of the Altium library file format is shown below:
 
@@ -196,6 +221,21 @@ The coverage of records/primitives of the Altium library file format is shown be
      - Implemented
    * - Schematic Record
      - Parameter
+     - Implemented
+   * - Schematic Record
+     - Implementation List
+     - Implemented
+   * - Schematic Record
+     - Implementation
+     - Implemented
+   * - Schematic Record
+     - Map Definer List
+     - Implemented
+   * - Schematic Record
+     - Map Definer
+     - Not Implemented
+   * - Schematic Record
+     - Implementation Parameter List
      - Implemented
 
 .. list-table:: PCB Library Record Coverage

@@ -35,7 +35,9 @@ class PcbArc(GenericPCBRecord):
                 self.angle_start = block.read_double() 
                 self.angle_end = block.read_double() 
                 self.linewidth = Coordinate.parse_bin(block.read(4))
-                self._apply_extended_layer(block.data[block.offset:])
+                self.solder_mask_expansion = self._coord_at(block.data, 47)
+                self._apply_v7_layer(block.data, 52)
+                self.keepout_restrictions = self._unpack_at(block.data, 56, "B")
 
             if self.layer > 0: self.is_drawable = True
                 

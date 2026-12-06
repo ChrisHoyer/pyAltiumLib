@@ -3,6 +3,7 @@ from pyaltiumlib.datatypes import BinaryReader, Coordinate, CoordinatePoint
 from pyaltiumlib.datatypes import PCBPadShape, PCBHoleShape
 
 from typing import Tuple
+import struct
 
 # Configure logging
 import logging
@@ -35,24 +36,27 @@ class PcbVia(GenericPCBRecord):
                 self.hole_size = Coordinate.parse_bin(block.read(4))
                 self.layer_from = block.read_byte()
                 self.layer_to = block.read_byte()
-                
-                block.read_byte() # Unknown
-                
-                self.thermalreleifairgapwidth = block.read_int32(signed = True)
-                self.thermalreliefconductors = block.read_byte()
-                
-                block.read( 12 ) # Unknown
-                
-                self.expansion_solder_mask = Coordinate.parse_bin(block.read(4))
-                
-                block.read( 32 ) # Unknown
-                
-                self.expansion_manual_solder_mask = block.read_int8()
-                
-                block.read( 7 ) # Unknown
-                
-                self.diameter_stack_mode = block.read_int8()
-                self.diameter_layer = [ ( block.read_int32( signed=True ) ) for i in range(32)]              
+
+                # fixed layout, see PCBPrimitive03; fields missing in older files stay None
+                data = block.data
+                self.plane_connect_style = self._unpack_at(data, 31, "B")  # unverified offset
+                self.thermalreleifairgapwidth = self._unpack_at(data, 32, "<i")  # raw units
+                self.thermalreliefconductors = self._unpack_at(data, 36, "B")
+                self.relief_conductor_width = self._coord_at(data, 38)
+                self.power_plane_relief_expansion = self._coord_at(data, 42)
+                self.power_plane_clearance = self._coord_at(data, 46)
+                self.expansion_paste_mask = self._coord_at(data, 50)
+                self.expansion_solder_mask = self._coord_at(data, 54)
+                self.expansion_manual_solder_mask = self._unpack_at(data, 66, "B")
+                self.diameter_stack_mode = self._unpack_at(data, 74, "B")
+                self.diameter_layer = ([struct.unpack_from("<i", data, 75 + 4 * i)[0] for i in range(32)]
+                                       if len(data) >= 75 + 4 * 32 else [])
+                self.expansion_solder_mask_back = self._coord_at(data, 242)
+                self.solder_mask_from_hole_edge = bool(self._unpack_at(data, 258, "B", 0))
+                # raw units; 0x7FFFFFFF = not set
+                self.hole_positive_tolerance = self._unpack_at(data, 291, "<i")
+                self.hole_negative_tolerance = self._unpack_at(data, 295, "<i")
+                self.drill_layer_pair_type = self._unpack_at(data, 312, "B")
 
             if self.layer > 0: self.is_drawable = True
         
@@ -72,9 +76,7 @@ class PcbVia(GenericPCBRecord):
         :rtype: tuple with :ref:`DataTypeCoordinatePoint`
         """
         
-        # mask expansion is per side, so the outline grows by twice the value
-        size_x = self.diameter + self.expansion_solder_mask * 2 if self.expansion_manual_solder_mask == 2 else self.diameter + 8
-        size_y = self.diameter + self.expansion_solder_mask * 2 if self.expansion_manual_solder_mask == 2 else self.diameter + 8
+        size_x = size_y = self._mask_diameter(self.expansion_solder_mask)
 
         return [ CoordinatePoint(self.location.x - size_x / 2, self.location.y - size_y / 2),
                  CoordinatePoint(self.location.x + size_x / 2, self.location.y + size_y / 2) ]
@@ -91,16 +93,28 @@ class PcbVia(GenericPCBRecord):
                         
         # Draw Pads
         if not self.tenting_top:
-            self._draw_svg_pad_element(dwg, offset, zoom,  37, 1)
-        self._draw_svg_pad_element(dwg, offset, zoom, 1)   
+            self._draw_svg_pad_element(dwg, offset, zoom,  37, 1, self._mask_diameter(self.expansion_solder_mask))
+        self._draw_svg_pad_element(dwg, offset, zoom, 1)
 
         if not self.tenting_bottom:
-            self._draw_svg_pad_element(dwg, offset, zoom, 38, 32)            
+            # the back side has its own expansion; older files only have the front one
+            back = self.expansion_solder_mask_back
+            self._draw_svg_pad_element(dwg, offset, zoom, 38, 32,
+                                       self._mask_diameter(self.expansion_solder_mask if back is None else back))
         self._draw_svg_pad_element(dwg, offset, zoom, 32)
-            
+
         # Draw hole
         if self.hole_size > 0:
             self._draw_svg_hole(dwg, offset, zoom, 81)
+
+    def _mask_diameter(self, expansion):
+        """
+        Diameter of the solder mask opening: manual expansion is per side,
+        otherwise 4 mil per side are assumed (the rule value is not stored in the library).
+        """
+        if self.expansion_manual_solder_mask == 2 and expansion is not None:
+            return self.diameter + expansion * 2
+        return self.diameter + 8
 
 # =============================================================================
 #     Pad and Via Drawing related
@@ -124,14 +138,15 @@ class PcbVia(GenericPCBRecord):
         self.Footprint._graphic_layers[layer_id].add( drawing_primitive )
                       
         
-    def _draw_svg_pad_element(self, dwg, offset, zoom, plot_layer, ref_layer=None):
+    def _draw_svg_pad_element(self, dwg, offset, zoom, plot_layer, ref_layer=None, diameter=None):
         """
-        Subfunction to draw pads
-        """       
+        Subfunction to draw pads; `diameter` defaults to the via diameter
+        """
         ref_layer = plot_layer if ref_layer == None else ref_layer
-        
+        diameter = self.diameter if diameter is None else diameter
+
         center = (self.location.copy() * zoom) + offset
-        size = CoordinatePoint(self.diameter, self.diameter) * zoom
+        size = CoordinatePoint(diameter, diameter) * zoom
         start = center - size/2
         
         # Get the layer color

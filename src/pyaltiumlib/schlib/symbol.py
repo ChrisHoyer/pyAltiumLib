@@ -39,7 +39,14 @@ class SchLibSymbol(LibComponent):
         """
         `Dict[str]` of parameters of the symbol
         """
-               
+
+        self.Models = []
+        """
+        `List[Dict]` of models linked to the symbol, e.g.
+        ``{"name": "SOIC8", "type": "PCBLIB", "description": "", "current": True}``.
+        Type `PCBLIB` is a footprint, `SIM` a simulation model, `PCB3DLIB` a 3D model.
+        """
+
         self._ReadSymbolData()
                
    
@@ -91,6 +98,9 @@ class SchLibSymbol(LibComponent):
             34: SchDesignator,
             41: SchParameter,
             44: SchImplementationList,
+            45: SchImplementation,
+            46: SchMapDefinerList,
+            48: SchImplementationParameterList,
         }
 
         try:
@@ -102,8 +112,16 @@ class SchLibSymbol(LibComponent):
                 logger.warning(f"Found unsupported RecordID={record_id} in '{self.Name}'.")
                 
             # extract details of symbol to higher level (designator, parameters, etc)
-            if record_id == 34: self.Designator = self.Records[-1].text
-            if record_id == 41: self.Parameter[self.Records[-1].name] = self.Records[-1].text          
+            if record_id == 34:
+                self.Designator = self.Records[-1].text
+
+            if record_id == 41:
+                self.Parameter[self.Records[-1].name] = self.Records[-1].text
+                
+            if record_id == 45:
+                model = self.Records[-1]
+                self.Models.append({"name": model.model_name, "type": model.model_type,
+                                    "description": model.description, "current": model.is_current})
                 
         except Exception as e:
             logger.error(f"Error during record parsing in '{self.Name}. Exception: {e}")
@@ -119,8 +137,10 @@ class SchLibSymbol(LibComponent):
             StreamOnGoing = True
             while StreamOnGoing: 
                 
-                RecordLength = int.from_bytes( olestream.read(2), "little" )
-                RecordType = int.from_bytes( olestream.read(2), "big" )
+                # one u32: low 24 bits = length, high byte = type (0 text, 1 binary pin)
+                header = int.from_bytes( olestream.read(4), "little" )
+                RecordLength = header & 0xFFFFFF
+                RecordType = header >> 24
     
                 if RecordLength == 0:
                     StreamOnGoing = False

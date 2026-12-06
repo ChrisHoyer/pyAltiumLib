@@ -10,15 +10,25 @@ To install `pyaltiumlib`, use the following command:
 
     pip install pyaltiumlib
 
-Dependencies  
+Requirements
 --------------
 
-The following dependencies are automatically installed with `pyaltiumlib`:
+`pyaltiumlib` requires **Python 3.10 or newer**.
 
-- **Python Standard Libraries**: `sys`, `os`, `io`, `math`, `typing`, `logging`
-- **External Libraries**:
-    - `olefile` - for reading ole files (Altium library file container)
-    - `svgwrite` - for rendering schematic and PCB drawings
+Dependencies
+--------------
+
+**External libraries** are installed automatically by :code:`pip install pyaltiumlib`:
+
+- `olefile` (>= 0.47) - for reading OLE files (the container format of Altium library files)
+- `svgwrite` (>= 1.4.3) - for rendering schematic and PCB drawings; you create the :code:`svgwrite.Drawing` that is passed to :code:`draw_svg`
+
+**Python standard library** modules come with Python and need no installation:
+`os`, `io`, `math`, `struct`, `zlib`, `typing`, `logging`
+
+**Optional, for development only:**
+
+- Building the documentation: Sphinx and the Read the Docs theme, see :code:`docs/requirements.txt`
 
 
 Usage
@@ -27,7 +37,7 @@ Usage
 Reading an Altium Library File  
 ---------------------------------
 
-Load a `.schlib` or `.pcblib` file and retrieve the list of components.
+Load a `.schlib`, `.pcblib` or `.intlib` file and retrieve the list of components.
 
 .. code-block:: python
 
@@ -73,8 +83,7 @@ Example using the Würth WPME CDIP (Capacitive Digital Isolator Powered) library
 
     import pyaltiumlib
 
-    # Extract IntLib File into SchLib and PCBLib
-    # Currently there is no function implemented to read the IntLib
+    # A .IntLib can be read directly as well; it then holds symbols and footprints
     filepath = "WPME-CDIP.schlib"
 
     # Load the library file
@@ -166,6 +175,39 @@ Render each component as an SVG and save them in the `img_sch` directory.
 
         # Save the generated SVG file
         dwg.save()
+
+Layers of PCB components
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A footprint is drawn layer by layer, like in Altium Designer. Each PCB layer becomes its own SVG group,
+named after the layer with spaces replaced by underscores, e.g. :code:`<g id="Top_Layer">`,
+:code:`<g id="Top_Solder">` or :code:`<g id="Mechanical_13">`. The groups are stacked in a fixed drawing
+order and use Altium's default layer colors.
+
+A single record can draw onto several layers:
+
+- **Pads** draw their copper, their solder mask opening (unless tented) and, for SMD pads, their solder paste.
+  Through-hole pads add the hole on :code:`Pad_Holes`.
+- **Vias** draw copper and solder mask on the top and bottom side, and their hole.
+- **Tracks, arcs, fills, texts and regions** draw only on their own layer.
+
+The mask and paste openings use the expansion stored in the pad or via when it is set manually. Otherwise
+pyAltiumLib assumes 4 mil per side for the solder mask and no expansion for the paste, because the design rule
+values are not stored in the library.
+
+Since each layer is its own group, single layers can be hidden with a stylesheet before saving:
+
+.. code-block:: python
+
+    Component.draw_svg(dwg, 400, 400)
+
+    # hide paste and solder mask of the top side
+    dwg.embed_stylesheet("#Top_Paste, #Top_Solder { display: none; }")
+    dwg.save()
+
+The argument :code:`layer_kinds` of :code:`draw_svg` limits which mechanical layers are drawn, by their kind
+(e.g. :code:`layer_kinds=["TopCourtyard", "TopAssembly"]`, see :ref:`PCBLayerKind`). Layers without an
+assigned kind, such as copper, mask and overlay, are always drawn.
 
 Example using the Würth WPME CDIP (Capacitive Digital Isolator Powered) library. 
 The rendered footprint and schematic symbol look like this:

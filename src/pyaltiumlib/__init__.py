@@ -7,7 +7,7 @@ AUTHOR_NAME = 'Chris Hoyer'
 AUTHOR_EMAIL = 'info@chrishoyer.de'
 CYEAR = '2024-2026'
 
-__version__ = "0.7.2"
+__version__ = "0.8.0"
 __author__ = "Chris Hoyer <info@chrishoyer.de>"
 
 import os
@@ -15,17 +15,19 @@ import olefile
 from typing import Union
 from pyaltiumlib.schlib.lib import SchLib
 from pyaltiumlib.pcblib.lib import PcbLib
+from pyaltiumlib.intlib.lib import IntLib
 
 # Set up logging
 import logging
 logger = logging.getLogger(__name__)
 
-def read(filepath: str, libfile_obj = None) -> Union[SchLib, PcbLib]:
+def read(filepath: str, libfile_obj = None) -> Union[SchLib, PcbLib, IntLib]:
     """
     Reads an Altium library file and returns the corresponding library object.
 
-    This method determines whether the given file is a schematic library (`.SchLib`) 
-    or a PCB library (`.PcbLib`) and returns the appropriate class instance.
+    This method determines whether the given file is a schematic library (`.SchLib`),
+    a PCB library (`.PcbLib`) or an integrated library (`.IntLib`) and returns the
+    appropriate class instance.
 
     :param filepath: The path to the Altium library file.
     :type filepath: str
@@ -34,12 +36,13 @@ def read(filepath: str, libfile_obj = None) -> Union[SchLib, PcbLib]:
                         Used when the file is read from memory instead of disk.
     :type libfile_obj: BytesIO
     
-    :return: An instance of either :class:`SchLib` or :class:`PcbLib`, 
+    :return: An instance of :class:`SchLib`, :class:`PcbLib` or :class:`IntLib`,
              depending on the file type.
-    :rtype: :class:`pyaltiumlib.schlib.lib.SchLib` or :class:`pyaltiumlib.pcblib.lib.PcbLib`
+    :rtype: :class:`pyaltiumlib.schlib.lib.SchLib`, :class:`pyaltiumlib.pcblib.lib.PcbLib`
+            or :class:`pyaltiumlib.intlib.lib.IntLib`
 
     :raises FileNotFoundError: If the specified file does not exist.
-    :raises ValueError: If the file type is not recognized as `.SchLib` or `.PcbLib`.
+    :raises ValueError: If the file type is not recognized as `.SchLib`, `.PcbLib` or `.IntLib`.
     """
     
     # Read from file path if no binary stream is provided
@@ -68,7 +71,10 @@ def read(filepath: str, libfile_obj = None) -> Union[SchLib, PcbLib]:
     
     elif filepath.lower().endswith('.pcblib'):
         return PcbLib(filepath, libfile_ole)
-    
+
+    elif filepath.lower().endswith('.intlib'):
+        return IntLib(filepath, libfile_ole)
+
     else:
         logger.error(f"Invalid file type: {filepath}")
         raise ValueError(f"Unsupported file format: {filepath}")

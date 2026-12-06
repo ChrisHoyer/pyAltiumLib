@@ -31,7 +31,7 @@ setup(name='pyaltiumlib',
       packages=find_packages(where="src"),
       install_requires=['olefile>=0.47', 'svgwrite>=1.4.3'],
       package_dir={"": "src"},
-      python_requires=">=3.7",
+      python_requires=">=3.10",
       long_description=get_description(),
       long_description_content_type="text/markdown",    
       )

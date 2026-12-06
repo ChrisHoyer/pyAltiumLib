@@ -117,6 +117,27 @@ SchParameter
     :show-inheritance:
     :no-index:
 
+SchImplementation
+---------------------------
+
+.. autoclass:: pyaltiumlib.schlib.records.SchImplementation.SchImplementation
+    :show-inheritance:
+    :no-index:
+
+SchMapDefinerList
+---------------------------
+
+.. autoclass:: pyaltiumlib.schlib.records.SchMapDefinerList.SchMapDefinerList
+    :show-inheritance:
+    :no-index:
+
+SchImplementationParameterList
+--------------------------------
+
+.. autoclass:: pyaltiumlib.schlib.records.SchImplementationParameterList.SchImplementationParameterList
+    :show-inheritance:
+    :no-index:
+
 PCB Records
 ===============
 

@@ -141,8 +141,8 @@ class PcbLib(GenericLibFile):
 
         :param str kind: Layer kind name, e.g. ``"TopCourtyard"``
         :param str name: Layer name, e.g. ``"Mechanical 21"``
-        :param int id: Internal layer ID. Note: Mech 17–32 have IDs 83–98 (not 73–88),
-            because 73–82 are occupied by Drill Drawing, Multi-Layer, etc.
+        :param int id: Internal layer ID. Note: Mech 17-32 have IDs 83-98 (not 73-88),
+            because 73-82 are occupied by Drill Drawing, Multi-Layer, etc.
         :rtype: PCBLayerDefinition or None
         :raises ValueError: If not exactly one keyword argument is supplied
         """

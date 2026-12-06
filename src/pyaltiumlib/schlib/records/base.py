@@ -25,7 +25,7 @@ class GenericSchRecord(SvgRecordMixin):
 
         # Parse record metadata
         self.record = int(self.rawdata.get('record', 0))
-        self.is_not_accessible = self.rawdata.get_bool('isnotaccessible', False)
+        self.is_not_accessible = self.rawdata.get_bool('isnotaccesible', False)  # Altium's spelling
         self.graphically_locked = self.rawdata.get_bool('graphicallylocked', False)
         
         # Parse ownership information

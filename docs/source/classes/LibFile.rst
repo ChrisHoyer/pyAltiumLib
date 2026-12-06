@@ -29,3 +29,10 @@ PCB Library File (PCBLib)
 .. autoclass:: pyaltiumlib.pcblib.lib.PcbLib
     :show-inheritance:
     :no-index:
+
+Integrated Library File (IntLib)
+================================
+
+.. autoclass:: pyaltiumlib.intlib.lib.IntLib
+    :show-inheritance:
+    :no-index:

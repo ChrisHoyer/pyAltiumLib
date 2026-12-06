@@ -28,7 +28,9 @@ class PcbTrack(GenericPCBRecord):
                 self.start = block.read_bin_coord()
                 self.end = block.read_bin_coord()
                 self.linewidth = Coordinate.parse_bin(block.read(4))
-                self._apply_extended_layer(block.data[block.offset:])
+                self.solder_mask_expansion = self._coord_at(block.data, 35)
+                self._apply_v7_layer(block.data, 41)
+                self.keepout_restrictions = self._unpack_at(block.data, 45, "B")
 
             if self.layer > 0: self.is_drawable = True
                 
