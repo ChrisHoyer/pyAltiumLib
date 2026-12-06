@@ -236,3 +236,48 @@ The rendered footprint and schematic symbol look like this:
 | .. image:: example/18024015401L.svg        | .. image:: example/WPME-CDIP_SOIC-16WB.svg  |
 |    :width: 400                             |    :width: 400                              |
 +--------------------------------------------+---------------------------------------------+
+
+The symbol of the LM358 dual operational amplifier is split into two sub-parts: part A is the first
+amplifier with the supply pins, part B the second amplifier. Drawn without :code:`part_id`, every sub-part lands in its own group, so the parts can be
+switched by showing or hiding the groups:
+
+.. code-block:: python
+
+    Component = LibFile.get_part("LM358")
+
+    dwg = svgwrite.Drawing("LM358.svg", size=(400, 400))
+    Component.draw_svg(dwg, 400, 400)
+
+    # show only part A
+    dwg.embed_stylesheet("#Part_B { display: none; }")
+    dwg.save()
+
+Select a sub-part:
+
+.. raw:: html
+
+   <p class="part-select" style="display: flex; gap: 1.2em; align-items: center;"><b>Part:</b>
+     <label style="margin: 0;"><input type="radio" name="lm358-part" value="Part_A" checked> A</label>
+     <label style="margin: 0;"><input type="radio" name="lm358-part" value="Part_B"> B</label>
+     <label style="margin: 0;"><input type="radio" name="lm358-part" value=""> All</label>
+   </p>
+
+.. raw:: html
+   :file: example/LM358.svg
+
+.. raw:: html
+
+   <script>
+     // show only the selected Part_X group of the symbol above (all if the value is empty)
+     (function () {
+       const svg = document.getElementById("Part_A").ownerSVGElement;
+       function show(value) {
+         svg.querySelectorAll('g[id^="Part_"]')
+            .forEach(g => g.style.display = !value || g.id === value ? "" : "none");
+       }
+       document.querySelectorAll('input[name="lm358-part"]')
+               .forEach(r => r.addEventListener("change", () => show(r.value)));
+       show("Part_A");
+     })();
+   </script>
+

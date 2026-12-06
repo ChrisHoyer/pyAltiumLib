@@ -16,11 +16,11 @@ jobs:
     outputs:
       new: ${{ steps.check.outputs.new }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
       with:
         fetch-depth: 0
 
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.x'
 
@@ -43,6 +43,21 @@ jobs:
         pip install wheel
         python setup.py sdist bdist_wheel
 
+    - name: Write changelog from the commits since the last tag
+      if: steps.check.outputs.new == 'true'
+      run: |
+        PREVIOUS=$(git describe --tags --abbrev=0 2>/dev/null || true)
+        RANGE=${PREVIOUS:+$PREVIOUS..}HEAD
+        {
+          echo "## Changes since ${PREVIOUS:-the first commit}"
+          echo
+          git log $RANGE --no-merges --format="### %s (%h)%n%n%b"
+          if [ -n "$PREVIOUS" ]; then
+            echo "**Full changelog**: https://github.com/${{ github.repository }}/compare/$PREVIOUS...$VERSION"
+          fi
+        } > CHANGELOG.md
+        cat CHANGELOG.md
+
     - name: Tag and create GitHub release
       if: steps.check.outputs.new == 'true'
       env:
@@ -50,17 +65,18 @@ jobs:
       run: |
         git tag $VERSION
         git push origin $VERSION
-        gh release create $VERSION dist/* --title "Release $VERSION" --generate-notes
+        gh release create $VERSION dist/* --title "Release $VERSION" --notes-file CHANGELOG.md
 
   # same workflow on purpose: a release created with GITHUB_TOKEN does not trigger other workflows
   pypi:
     needs: release
-    if: needs.release.outputs.new == 'true'
+    # a manual run always uploads, e.g. to retry a failed upload for an existing tag
+    if: needs.release.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
 
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: '3.x'
 
@@ -71,4 +87,4 @@ jobs:
       run: |
         pip install setuptools wheel twine
         python setup.py sdist bdist_wheel
-        twine upload dist/*
+        twine upload --skip-existing dist/*
