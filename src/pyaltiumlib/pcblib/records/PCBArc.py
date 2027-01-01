@@ -74,6 +74,9 @@ class PcbArc(GenericPCBRecord):
         # The SVG implementation sweeps from start to end
         # in increasing angle direction.
         def angle_is_on_arc(angle):
+            if start == end:
+                # a full circle, as get_svg_arc_path draws it
+                return True
             if start <= end:
                 return start <= angle <= end
             else:

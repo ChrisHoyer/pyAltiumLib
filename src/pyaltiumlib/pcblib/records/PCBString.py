@@ -32,7 +32,7 @@ class PcbString(GenericPCBRecord):
                 self.font_id = block.read_int16()
                 self.stroke_font = self.font_id  # old name, kept for compatibility
                 self.rotation = block.read_double()
-                self.mirrored = bool(block.read_byte())
+                self.mirrored = bool(block.read_int8())
                 self.stroke_width = Coordinate.parse_bin( block.read(4) )
 
                 # fixed layout, see PCBPrimitive05; fields missing in older files stay None
